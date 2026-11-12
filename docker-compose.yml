@@ -1,0 +1,37 @@
+# Runs the API against a real PostgreSQL database, the same engine used on AWS RDS.
+#   docker compose up --build
+# Then start the front end with:  cd frontend && npm start   (http://localhost:4200)
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: fundtrack
+      POSTGRES_USER: fundtrack
+      POSTGRES_PASSWORD: fundtrack-local
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fundtrack"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_HOST: db
+      DB_USERNAME: fundtrack
+      DB_PASSWORD: fundtrack-local
+      JWT_SECRET: docker-compose-local-secret-0123456789abcdef
+      STORAGE_TYPE: local
+      LOCAL_UPLOAD_DIR: /app/data/uploads
+    ports:
+      - "8080:8080"
+
+volumes:
+  pgdata:

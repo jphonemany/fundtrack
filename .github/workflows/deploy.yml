@@ -1,0 +1,92 @@
+name: Deploy to AWS
+
+# Runs after CI passes on main. Does nothing until the AWS_ROLE_ARN repository variable exists,
+# so the repo stays green before the AWS infrastructure is created.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write # needed for OpenID Connect login to AWS
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      vars.AWS_ROLE_ARN != '' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      # ---------- API -> Elastic Beanstalk ----------
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Package API
+        working-directory: backend
+        run: |
+          mvn -B -q package -DskipTests
+          mkdir -p bundle
+          cp target/fundtrack-api.jar bundle/
+          echo "web: java -Xms256m -Xmx512m -jar fundtrack-api.jar" > bundle/Procfile
+          cd bundle && zip -q ../bundle.zip fundtrack-api.jar Procfile
+
+      - name: Deploy API version
+        working-directory: backend
+        env:
+          VERSION: ${{ github.run_number }}-${{ github.sha }}
+        run: |
+          KEY="api/fundtrack-api-${VERSION}.zip"
+          aws s3 cp bundle.zip "s3://${{ vars.ARTIFACT_BUCKET }}/${KEY}"
+          aws elasticbeanstalk create-application-version \
+            --application-name "${{ vars.EB_APPLICATION }}" \
+            --version-label "${VERSION}" \
+            --source-bundle S3Bucket="${{ vars.ARTIFACT_BUCKET }}",S3Key="${KEY}"
+          aws elasticbeanstalk update-environment \
+            --environment-name "${{ vars.EB_ENVIRONMENT }}" \
+            --version-label "${VERSION}"
+          aws elasticbeanstalk wait environment-updated \
+            --environment-names "${{ vars.EB_ENVIRONMENT }}"
+
+      # ---------- Angular -> S3 + CloudFront ----------
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build and publish front end
+        working-directory: frontend
+        run: |
+          npm ci
+          npx ng build
+          aws s3 sync dist/frontend/browser "s3://${{ vars.FRONTEND_BUCKET }}" --delete \
+            --cache-control "public,max-age=31536000,immutable" --exclude index.html
+          aws s3 cp dist/frontend/browser/index.html "s3://${{ vars.FRONTEND_BUCKET }}/index.html" \
+            --cache-control "no-cache"
+          aws cloudfront create-invalidation --distribution-id "${{ vars.CF_DISTRIBUTION_ID }}" --paths "/index.html"
+
+      - name: Smoke test
+        run: |
+          URL="https://$(aws cloudfront get-distribution --id ${{ vars.CF_DISTRIBUTION_ID }} --query 'Distribution.DomainName' --output text)"
+          curl -fsS "${URL}/api/auth/login" -X POST -H 'Content-Type: application/json' \
+            -d '{"username":"nobody","password":"x"}' -o /dev/null -w '%{http_code}\n' | grep -q 401
+          echo "Deployed: ${URL}"

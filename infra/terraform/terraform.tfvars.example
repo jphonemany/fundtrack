@@ -1,0 +1,8 @@
+# Copy to terraform.tfvars (which is git-ignored) and fill in.
+budget_email = "you@example.com"
+github_repo  = "your-github-username/fundtrack"
+
+# Optional overrides
+# region             = "us-east-1"
+# monthly_budget_usd = 5
+# seed_demo_data     = true
