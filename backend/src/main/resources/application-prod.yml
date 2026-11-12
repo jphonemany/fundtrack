@@ -1,0 +1,24 @@
+# Production profile used on AWS Elastic Beanstalk. Every value comes from environment variables
+# that Terraform sets on the environment (secrets are read from SSM Parameter Store).
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME:fundtrack}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 5
+
+app:
+  seed-demo: ${SEED_DEMO:true}
+  jwt:
+    secret: ${JWT_SECRET}
+  storage:
+    type: ${STORAGE_TYPE:s3}
+    s3-bucket: ${ATTACHMENTS_BUCKET:}
+    local-dir: ${LOCAL_UPLOAD_DIR:./data/uploads}
+
+logging:
+  level:
+    root: INFO
+    com.fundtrack: INFO

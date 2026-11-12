@@ -1,0 +1,51 @@
+# Default profile: local development with an in-memory H2 database (PostgreSQL mode) and demo data.
+# The "prod" profile (application-prod.yml) switches to PostgreSQL on AWS RDS and S3 storage.
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+spring:
+  application:
+    name: fundtrack-api
+  datasource:
+    url: jdbc:h2:mem:fundtrack;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  jpa:
+    open-in-view: true
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+app:
+  seed-demo: true
+  jwt:
+    # Local-only development key. In AWS the real key comes from SSM Parameter Store via JWT_SECRET.
+    secret: ${JWT_SECRET:local-dev-only-secret-change-me-0123456789abcdef}
+    ttl: 8h
+  storage:
+    type: local
+    local-dir: ./data/uploads
+  ai:
+    # Point at any OpenAI-compatible endpoint, e.g. Ollama: http://localhost:11434/v1 with model llama3.2
+    base-url: ${AI_BASE_URL:}
+    model: ${AI_MODEL:}
+    api-key: ${AI_API_KEY:}
