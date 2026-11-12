@@ -1,0 +1,13 @@
+{
+  "name": "fundtrack-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Records the README screenshots and demo video with Playwright",
+  "type": "module",
+  "scripts": {
+    "record": "node record-demo.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.48.2"
+  }
+}
