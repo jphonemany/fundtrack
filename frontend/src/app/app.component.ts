@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth.service';
 
@@ -7,6 +7,7 @@ const ROLE_NAMES = { REQUESTER: 'Requester', APPROVER: 'Approver', ADMIN: 'Admin
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="env-banner">Demo environment. All people, programs, and dollar amounts are made up.</div>
     @if (auth.user(); as user) {

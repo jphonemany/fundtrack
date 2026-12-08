@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiService, errorMessage } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
@@ -9,6 +9,7 @@ import { STATUS_LABELS, StatusBadgeComponent } from '../shared/status-badge.comp
 @Component({
   selector: 'app-dashboard',
   imports: [CurrencyPipe, RouterLink, StatusBadgeComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="page-header">
       <div>
