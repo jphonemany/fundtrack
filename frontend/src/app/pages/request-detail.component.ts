@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, OnInit, inject, input, signal } from '@angular/core';
+import { Component, OnInit, inject, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService, errorMessage } from '../core/api.service';
@@ -21,6 +21,7 @@ const EVENT_TEXT: Record<RequestEvent['action'], string> = {
 @Component({
   selector: 'app-request-detail',
   imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, StatusBadgeComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (r(); as r) {
       <div class="crumbs"><a routerLink="/requests">Requests</a> / #{{ r.id }}</div>
