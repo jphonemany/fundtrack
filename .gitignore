@@ -25,3 +25,8 @@ infra/terraform/.terraform.lock.hcl.bak
 *.iml
 .DS_Store
 Thumbs.db
+
+# Local secrets
+.env
+.env.*
+!.env.example
