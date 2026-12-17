@@ -10,7 +10,7 @@ There's a one-minute walkthrough in [docs/demo/fundtrack-demo.webm](docs/demo/fu
 
 ## Why I built it
 
-Most of my other projects are consumer-style apps. I wanted one that looks like the internal business software that runs on a lot of government and enterprise contracts: role-based access, an approval workflow, an audit trail, and money that has to add up. It's also where I learned to deploy to AWS without clicking through the console.
+Most of my other projects are consumer-style apps. I wanted one that looks like the internal business software that runs on a lot of government and enterprise contracts: role-based access, an approval workflow, an audit trail, and money that has to add up. I also used it to learn Terraform, by writing the whole AWS setup as code. I haven't deployed it to AWS yet, so for now it runs locally.
 
 ## What it does
 
@@ -75,7 +75,9 @@ To run against real PostgreSQL instead of H2: `docker compose up --build`.
 
 Tests: `cd backend && mvn test`. There are 24, mostly around the workflow rules (self-approval, budget cap, who can see what, file type checks) plus a few for the justification check.
 
-## How it's deployed
+## How the AWS setup works
+
+This is what the Terraform and the deploy workflow are written to create. I haven't run it against a real AWS account yet.
 
 ```mermaid
 flowchart LR
@@ -102,7 +104,7 @@ To deploy it yourself:
 cd infra/terraform
 cp terraform.tfvars.example terraform.tfvars   # set budget_email and github_repo
 terraform init
-terraform apply                                # ~15 min, RDS and CloudFront are slow
+terraform apply                                # RDS and CloudFront take a while to create
 terraform output github_variables
 ```
 
@@ -114,7 +116,8 @@ Add each of those values as a repository variable in GitHub (Settings → Secret
 - The demo users are seeded with passwords. A real version would sign in through the organization's identity provider (SAML or OIDC), not store passwords at all.
 - Budgets are per fiscal year with no carryover, and there's no notion of partial funding.
 - No email notifications when something is waiting on you.
-- The front end has no unit tests yet; the Playwright script in `demo/` is the closest thing to an end-to-end test.
+- Deploy it to AWS for real and fix whatever the first run turns up.
+- The front end only has a small unit test for the status badge. The Playwright script in `demo/` is the closest thing to an end-to-end test.
 
 ## Layout
 
